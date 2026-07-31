@@ -1,0 +1,35 @@
+# elets Content Multiplier — backend dependencies.
+# Versions pinned to match the youtube-dashboard so both apps share the same
+# runtime against the same PostgreSQL database without surprises.
+
+# --- Web framework ---------------------------------------------------------
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pydantic[email]==2.10.4
+pydantic-settings==2.7.1
+email-validator==2.2.0
+
+# --- Database --------------------------------------------------------------
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+
+# --- Auth / security -------------------------------------------------------
+# Same SECRET_KEY + algorithm as the dashboard => its JWTs validate here too.
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+bcrypt==4.2.1
+
+# --- Background workers ----------------------------------------------------
+celery==5.4.0
+redis==5.2.1
+
+# --- LLM (OpenAI-compatible: OpenAI API or local Ollama) -------------------
+openai==1.59.6
+
+# --- Utilities -------------------------------------------------------------
+httpx==0.28.1
+tenacity==9.0.0
+structlog==24.4.0
+python-slugify==8.0.4

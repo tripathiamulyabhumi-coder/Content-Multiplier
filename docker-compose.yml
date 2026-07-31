@@ -1,0 +1,43 @@
+# elets Content Multiplier — runs ALONGSIDE the youtube-dashboard stack.
+#
+# It does NOT start its own Postgres/Redis/Ollama. Instead it reuses the ones
+# the dashboard already exposes on the host (5432 / 6379 / 11434) via
+# host.docker.internal, on isolated ports (API 8100, web 3100) and Redis DBs 3/4.
+#
+# Prereq: the youtube-dashboard stack must be up (it owns the database + Ollama).
+name: elets-content-multiplier
+
+x-backend-env: &backend-env
+  env_file: .env
+
+services:
+  backend:
+    build: ./backend
+    <<: *backend-env
+    ports:
+      - "8100:8100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    <<: *backend-env
+    # concurrency=1: content generation is heavy and Ollama serves one request
+    # at a time here — a single worker keeps the model warm across formats.
+    command: celery -A app.workers.celery_app.celery worker --loglevel=info --concurrency=1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # The worker isn't a web server, so the image's HTTP healthcheck doesn't
+    # apply — disable it so the container doesn't show a misleading "unhealthy".
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    # NEXT_PUBLIC_API_URL is baked at build time; the default (localhost:8100)
+    # is what the browser needs, so no override required for local use.
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
